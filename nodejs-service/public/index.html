@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Integration Lab</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        padding: 20px;
+        background: #f0f4f8;
+        color: #1a2332;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      .workspace {
+        display: flex;
+        align-items: flex-start;
+        gap: 18px;
+        width: min(100%, 680px);
+      }
+
+      .calculator {
+        width: 100%;
+        max-width: 380px;
+        padding: 25px;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+      }
+      .calculator-header { display: none; }
+      .display-wrap {
+        min-height: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-end;
+        padding: 15px 20px;
+        margin-bottom: 15px;
+        border: 2px solid #e9edf4;
+        border-radius: 12px;
+        background: #f8f9fc;
+        text-align: right;
+      }
+
+      .expression {
+        width: 100%;
+        min-height: 22px;
+        color: #8892a8;
+        font-size: .9rem;
+        overflow-wrap: anywhere;
+      }
+
+      #result {
+        width: 100%;
+        min-height: 45px;
+        color: #1a2332;
+        font-family: 'Courier New', monospace;
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      #status { display: none; }
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-top: 0;
+      }
+
+      button {
+        min-height: 58px;
+        border: 0;
+        border-radius: 12px;
+        background: #f0f2f7;
+        color: #1a2332;
+        font: inherit;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .15s ease, transform .15s ease;
+      }
+      button:hover { background: #e4e7ef; transform: scale(.97); }
+      button:active { transform: scale(.94); }
+      button:focus-visible { outline: 2px solid #4a6cf7; outline-offset: 2px; }
+      button.utility { background: #edf0f5; color: #5a6a8a; font-size: .9rem; }
+      button.operator { background: #4474db; color: #e5e6ec; }
+      button.operator:hover { background: #3a5ce7; }
+      button.equals { grid-column: span 3; background: #4a6cf7; color: #fff; }
+      button.equals:hover { background: #3a5ce7; }
+      button.utility:first-child { background: #fee8e8; color: #e74c3c; }
+      .history-button {
+        grid-column: span 4;
+        min-height: 42px;
+        background: #edf0f5;
+        color: #5a6a8a;
+        font-size: 1rem;
+      }
+
+      .history-panel {
+        display: block;
+        width: 280px;
+        flex: 0 0 280px;
+        padding: 16px;
+        border: 1px solid #e9edf4;
+        border-radius: 14px;
+        background: #f8f9fc;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+      }
+      .history-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        color: #1a2332;
+        font-size: .9rem;
+        font-weight: 700;
+      }
+
+      .history-heading button {
+        min-height: auto;
+        padding: 3px 7px;
+        color: #e74c3c;
+        background: transparent;
+        font-size: .75rem;
+      }
+
+      .history-list {
+        display: grid;
+        gap: 5px;
+        max-height: 360px;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+      }
+
+      .name{
+        text-align: left;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #141518;
+      }
+      
+      .history-list li { padding: 5px 0; border-bottom: 1px solid #e9edf4; color: #5a6a8a; font-family: 'Courier New', monospace; font-size: .75rem; text-align: right; }
+      .history-empty { color: #a0a8b5 !important; font-family: inherit !important; text-align: center !important; }
+      @media (max-width: 700px) {
+        .workspace { align-items: stretch; flex-direction: column; }
+        .calculator { max-width: 380px; margin: 0 auto; }
+        .history-panel { width: 100%; flex-basis: auto; }
+      }
+      @media (max-width: 400px) { .calculator { padding: 15px; } .keypad { gap: 8px; } button { min-height: 54px; padding: 14px 6px; font-size: 1rem; } #result { font-size: 2rem; } }
+    </style>
+  </head>
+  <body>
+    <div class="workspace">
+      <main class="calculator" aria-label="Calculator">
+      <header class="calculator-header">
+        <h1>Calculator</h1>
+        <span class="signal" aria-label="Ready"></span>
+      </header>
+
+      <section class="name"  aria-label="Integration Lab">Integration Basic</section>
+
+      <section class="display-wrap" aria-live="polite">
+        <div class="expression" id="expression">Ready</div>
+        <div id="result">0</div>
+        <div id="status">Ready</div>
+      </section>
+
+      <form id="calcForm">
+        <div class="keypad">
+          <button class="utility" type="button" data-action="clear">AC</button>
+          <button class="utility" type="button" data-action="delete">DEL</button>
+          <button class="utility" type="button" data-operation="square_root">√</button>
+          <button class="operator" type="button" data-operation="divide">/</button>
+
+          <button type="button" data-digit="7">7</button>
+          <button type="button" data-digit="8">8</button>
+          <button type="button" data-digit="9">9</button>
+          <button class="operator" type="button" data-operation="multiply">x</button>
+
+          <button type="button" data-digit="4">4</button>
+          <button type="button" data-digit="5">5</button>
+          <button type="button" data-digit="6">6</button>
+          <button class="operator" type="button" data-operation="subtract">-</button>
+
+          <button type="button" data-digit="1">1</button>
+          <button type="button" data-digit="2">2</button>
+          <button type="button" data-digit="3">3</button>
+          <button class="operator" type="button" data-operation="add">+</button>
+
+          <button class="utility" type="button" data-action="toggle-sign">+/-</button>
+          <button type="button" data-digit="0">0</button>
+          <button type="button" data-action="decimal">.</button>
+          <button class="operator" type="button" data-operation="modulo">%</button>
+
+          <button class="utility" type="button" data-operation="power">x^y</button>
+          <button class="equals" type="submit">=</button>
+        </div>
+      </form>
+
+      </main>
+
+      <section class="history-panel" id="historyPanel" aria-label="Calculation history">
+        <div class="history-heading">
+          <span>History</span>
+          <button type="button" id="clearHistory">Clear</button>
+        </div>
+        <ul class="history-list" id="historyList">
+          <li class="history-empty">No calculations yet</li>
+        </ul>
+      </section>
+    </div>
+
+    <script>
+      const form = document.getElementById('calcForm');
+      const resultBox = document.getElementById('result');
+      const expressionBox = document.getElementById('expression');
+      const statusBox = document.getElementById('status');
+      const historyList = document.getElementById('historyList');
+      let currentValue = '0';
+      let storedValue = null;
+      let pendingOperation = null;
+      let waitingForOperand = false;
+      const labels = { add: '+', subtract: '-', multiply: 'x', divide: '/', modulo: '%', power: '^' };
+      const keyboardOperators = { '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide', '%': 'modulo' };
+
+      const on = (selector, event, handler) => document.querySelector(selector).addEventListener(event, handler);
+
+      function showHistory(rows) {
+        const items = rows.slice().reverse();
+        historyList.innerHTML = items.length ? items.map((row) => {
+          const parts = row.split(',');
+          const result = parts.slice(4).join(',').replace(/^"|"$/g, '');
+          return `<li>${parts[1]} ${labels[parts[3]] || parts[3]} ${parts[2]} = ${result}</li>`;
+        }).join('') : '<li class="history-empty">No calculations yet</li>';
+      }
+
+      async function loadHistory() {
+        try {
+          const response = await fetch('/api/history');
+          const data = await response.json();
+          showHistory(data.rows.slice(1));
+        } catch (error) {
+          showHistory([]);
+        }
+      }
+
+      function updateDisplay() {
+        resultBox.textContent = currentValue;
+        expressionBox.textContent = pendingOperation && storedValue !== null ? `${storedValue} ${labels[pendingOperation]}` : 'Ready';
+      }
+
+      function enterDigit(digit) {
+        if (waitingForOperand) {
+          currentValue = digit;
+          waitingForOperand = false;
+        } else {
+          currentValue = currentValue === '0' ? digit : currentValue + digit;
+        }
+        updateDisplay();
+      }
+
+      function enterDecimal() {
+        if (waitingForOperand) {
+          currentValue = '0.';
+          waitingForOperand = false;
+        } else if (!currentValue.includes('.')) {
+          currentValue += '.';
+        }
+        updateDisplay();
+      }
+
+      function chooseOperation(operation) {
+        if (operation === 'square_root') {
+          calculate(Number(currentValue), 0, operation);
+          return;
+        }
+
+        storedValue = Number(currentValue);
+        pendingOperation = operation;
+        waitingForOperand = true;
+        updateDisplay();
+      }
+
+      function reset() {
+        currentValue = '0';
+        storedValue = null;
+        pendingOperation = null;
+        waitingForOperand = false;
+        statusBox.textContent = 'Ready';
+        updateDisplay();
+      }
+
+      async function calculate(num1, num2, operation) {
+        if (!Number.isFinite(num1) || !Number.isFinite(num2)) {
+          expressionBox.textContent = 'Enter valid numbers';
+          return;
+        }
+        expressionBox.textContent = `${num1} ${labels[operation] || 'sqrt'} ${operation === 'square_root' ? '' : num2}`;
+        resultBox.textContent = '...';
+        statusBox.textContent = 'Calculating';
+        try {
+          const response = await fetch('/api/calculate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ num1, num2, operation })
+          });
+          const data = await response.json();
+          currentValue = String(data.python_result?.result ?? data.error ?? 'Error');
+          storedValue = null;
+          pendingOperation = null;
+          waitingForOperand = true;
+          statusBox.textContent = response.ok ? 'Done' : 'Error';
+          resultBox.textContent = currentValue;
+          if (response.ok) loadHistory();
+        } catch (error) {
+          currentValue = 'Error';
+          waitingForOperand = true;
+          statusBox.textContent = 'Request failed: ' + error.message;
+          resultBox.textContent = currentValue;
+        }
+      }
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const num1 = storedValue;
+        const num2 = Number(currentValue);
+        if (pendingOperation && Number.isFinite(num1) && !waitingForOperand) calculate(num1, num2, pendingOperation);
+        else if (pendingOperation && waitingForOperand) expressionBox.textContent = 'Enter second number';
+      });
+      document.querySelectorAll('[data-digit]').forEach((button) => {
+        button.addEventListener('click', () => enterDigit(button.dataset.digit));
+      });
+      document.querySelectorAll('[data-operation]').forEach((button) => {
+        button.addEventListener('click', () => chooseOperation(button.dataset.operation));
+      });
+      on('[data-action="decimal"]', 'click', enterDecimal);
+      on('[data-action="clear"]', 'click', reset);
+      on('[data-action="delete"]', 'click', () => {
+        if (!waitingForOperand) {
+          currentValue = currentValue.length > 1 ? currentValue.slice(0, -1) : '0';
+        }
+        updateDisplay();
+      });
+      on('[data-action="toggle-sign"]', 'click', () => {
+        if (currentValue !== '0' && currentValue !== 'Error') {
+          currentValue = currentValue.startsWith('-') ? currentValue.slice(1) : '-' + currentValue;
+        }
+        updateDisplay();
+      });
+      on('#clearHistory', 'click', async () => {
+        showHistory([]);
+        try {
+          const response = await fetch('/api/history', { method: 'DELETE' });
+          if (!response.ok) throw new Error('Could not clear saved history');
+        } catch (error) {
+          statusBox.textContent = 'History cleared on screen';
+        }
+      });
+      document.addEventListener('keydown', (event) => {
+        if (/^\d$/.test(event.key)) enterDigit(event.key);
+        else if (event.key === '.') enterDecimal();
+        else if (event.key === 'Enter' || event.key === '=') form.requestSubmit();
+        else if (event.key === 'Escape') reset();
+        else if (event.key === 'Backspace') document.querySelector('[data-action="delete"]').click();
+        else if (keyboardOperators[event.key]) chooseOperation(keyboardOperators[event.key]);
+      });
+      loadHistory();
+    </script>
+  </body>
+</html>

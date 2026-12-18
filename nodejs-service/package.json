@@ -1,0 +1,14 @@
+{
+  "name": "integration-basics-nodejs-service",
+  "version": "1.0.0",
+  "description": "Node.js API gateway for Python integration lab",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "express": "^4.21.2"
+  }
+}
